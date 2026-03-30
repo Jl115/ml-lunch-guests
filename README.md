@@ -53,24 +53,46 @@ ml-lunch-guests/
 ├── notebooks/
 │   └── 01_linear_regression_from_scratch.ipynb  # ✅ TODO-Notebook
 ├── src/
-│   ├── __init__.py
 │   ├── data/
-│   │   ├── __init__.py
-│   │   ├── data_generator.py   # ✅ Daten-Generierung
+│   │   ├── data_generator.py   # ✅ Daten-Generierung (neues Format)
 │   │   └── data_loader.py      # ⬜ DataLoader mit TODOs
-│   ├── models/
-│   │   ├── __init__.py
-│   │   └── linear_regression.py  # ⬜ Modell mit TODOs
-│   └── utils/
-│       └── __init__.py
+│   └── models/
+│       └── linear_regression.py  # ⬜ Modell mit TODOs
 ├── data/
-│   ├── raw/                    # ✅ Generierte Daten
-│   │   ├── lunch_guests_all_weekdays.csv
-│   │   ├── lunch_guests_tuesday.csv
-│   │   └── lunch_guests_wednesday.csv
-│   └── processed/              # (für deine Verarbeitung)
-└── tests/                      # (für deine Tests)
+│   └── raw/                    # ✅ Generierte Daten
+│       └── lunch_guests_weekly.csv  # ✅ Neues Format
+└── tests/                      # (leer für deine Tests)
 ```
+
+---
+
+## 📊 Daten-Format
+
+**Dein Format:**
+```csv
+kw,monday,tuesday,wednesday,thursday,friday,total
+01,23,33,45,22,11,88
+02,25,35,47,24,12,93
+03,24,36,44,23,13,89
+...
+```
+
+**Spalten:**
+- `kw` - Kalenderwoche (1-104)
+- `monday` - Gäste am Montag
+- `tuesday` - Gäste am Dienstag
+- `wednesday` - Gäste am Mittwoch
+- `thursday` - Gäste am Donnerstag
+- `friday` - Gäste am Freitag
+- `total` - Gesamte Gäste pro Woche
+
+**Statistik (104 Wochen, Seed=42):**
+- Montag: Ø 35.0 Gäste
+- Dienstag: Ø 51.1 Gäste
+- Mittwoch: Ø 56.1 Gäste (meiste Gäste)
+- Donnerstag: Ø 51.4 Gäste
+- Freitag: Ø 27.7 Gäste (wenigste Gäste)
+- Total pro Woche: Ø 221.3 Gäste
 
 ---
 
@@ -81,28 +103,32 @@ ml-lunch-guests/
 - Daten-Pfade einrichten
 
 ### 1. Setup & Daten ✅
-- Daten generieren oder laden
-- Visualisierung der Rohdaten
+- Daten generieren im neuen Format
+- Visualisierung aller Wochentage
 
-### 2. Hyperparameter ⬜
+### 2. Wochentag auswählen ⬜
+- Wochentag wählen (monday, tuesday, etc.)
+- Daten für Training extrahieren
+
+### 3. Hyperparameter ⬜
 - Lernrate (alpha) definieren
 - Epochen-Anzahl definieren
 
-### 3. Modell Initialisierung ⬜
+### 4. Modell Initialisierung ⬜
 - LinearRegression-Modell erstellen
 - Parameter initialisieren (m, b)
 
-### 4. Trainingsschleife ⬜
+### 5. Trainingsschleife ⬜
 - Forward Pass
 - Loss-Berechnung (MSE)
 - Gradienten-Berechnung (dm, db)
 - Parameter-Update
 
-### 5. Evaluierung ⬜
-- Vorhersage für Woche 105
+### 6. Evaluierung ⬜
+- Vorhersage für KW 105
 - R² Score berechnen
 
-### 6. Visualisierung ⬜
+### 7. Visualisierung ⬜
 - Daten + Regressionsgerade
 - Loss über Epochen
 - Parameter-Entwicklung
@@ -153,25 +179,6 @@ class LinearRegression:
         return None
 ```
 
-### 2. `src/data/data_loader.py` - DataLoader Class
-
-**Methoden mit TODOs:**
-
-```python
-class DataLoader:
-    def train_test_split(self, test_size=0.2, random_state=42):
-        # TODO: Split-Index berechnen
-        split_idx = None
-        
-        # TODO: Train/Test Sets erstellen
-        X_train = None
-        X_test = None
-        y_train = None
-        y_test = None
-        
-        return X_train, X_test, y_train, y_test
-```
-
 ---
 
 ## 📐 Mathematische Formeln
@@ -214,25 +221,7 @@ Nach diesem Projekt verstehst du:
 - ✅ Wie Gradientenabstieg optimiert
 - ✅ Was Loss, Gradienten und Learning Rate bedeuten
 - ✅ Wie man ML-Algorithmen from scratch implementiert
-- ✅ Wie man Daten-Generierung und -Ladung strukturiert
-- ✅ Wie man Klassen für ML-Modelle designed
-
----
-
-## 📊 Daten-Details
-
-**Mock-Daten (2 Jahre):**
-- Woche 1-104: Trainingsdaten
-- Woche 105: Test/Vorhersage
-- Echte Parameter (Tuesday): m=0.3, b=45
-- Rauschen: Normalverteilt (Std=5)
-
-**Verfügbare Datensätze:**
-- `lunch_guests_tuesday.csv` - 104 Datensätze
-- `lunch_guests_wednesday.csv` - 104 Datensätze
-- `lunch_guests_all_weekdays.csv` - 520 Datensätze (alle Tage)
-
-**Deine Aufgabe:** Die echten Parameter durch Training finden!
+- ✅ Wie man mit tabellarischen Daten arbeitet (kw, monday, tuesday, ...)
 
 ---
 
@@ -243,20 +232,25 @@ Nach diesem Projekt verstehst du:
    jupyter notebook notebooks/01_linear_regression_from_scratch.ipynb
    ```
 
-2. **Implementiere die TODOs:**
+2. **Wähle einen Wochentag:**
+   - Tuesday (Ø 51 Gäste) - gute Wahl für Start
+   - Wednesday (Ø 56 Gäste) - die meisten Gäste
+   - Friday (Ø 28 Gäste) - die wenigsten Gäste
+
+3. **Implementiere die TODOs:**
    - Öffne `src/models/linear_regression.py`
    - Fülle alle TODO-Kommentare aus
    - Verwende die Formeln aus diesem README
 
-3. **Teste dein Code:**
+4. **Teste dein Code:**
    - Führe alle Notebook-Zellen aus
    - Analysiere die Visualisierungen
-   - Vergleiche mit echten Parametern (m=0.3, b=45)
+   - Vergleiche mit den echten Daten
 
-4. **Erweitere das Projekt:**
-   - Implementiere `train_test_split()` in DataLoader
-   - Teste mit verschiedenen Wochentagen
-   - Experimentiere mit Hyperparametern
+5. **Erweitere das Projekt:**
+   - Trainiere für alle Wochentage
+   - Vergleiche die Parameter (m, b) pro Tag
+   - Sage Gesamte pro Woche vorher (total Spalte)
 
 ---
 
@@ -272,7 +266,28 @@ Nach diesem Projekt verstehst du:
 
 ---
 
-*Erstellt: 2026-03-29*  
+## 🤖 Automated PR Review
+
+Dieses Projekt hat einen automatischen PR Review Bot!
+
+**Bei jedem Pull Request:**
+- ✅ Python Syntax Check
+- ✅ TODO Counter & Locations
+- ✅ Notebook Validation
+- ✅ Data Files Check
+- ✅ Project Structure Check
+- ✅ Educational Feedback
+
+Der Bot postet automatisch Kommentare mit:
+- Status aller Checks
+- Liste der offenen TODOs
+- Implementierungs-Anleitung
+- Nächste Schritte
+
+---
+
+*Erstellt: 2026-03-30*  
 *Projekt: ML from Scratch Learning*  
 *Paketmanager: uv*  
-*GitHub: https://github.com/Jl115/ml-lunch-guests*
+*GitHub: https://github.com/Jl115/ml-lunch-guests*  
+*Daten-Format: kw, monday, tuesday, wednesday, thursday, friday, total*
