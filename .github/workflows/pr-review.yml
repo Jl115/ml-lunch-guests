@@ -1,0 +1,179 @@
+name: PR Review Bot
+
+on:
+  pull_request:
+    branches: [master, main]
+    types: [opened, synchronize, reopened]
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Setup Python with uv
+        uses: astral-sh/setup-uv@v3
+        with:
+          python-version: '3.11'
+      
+      - name: Install dependencies
+        run: |
+          uv venv
+          source .venv/bin/activate
+          uv pip install -e .
+      
+      - name: Check Python syntax
+        run: |
+          source .venv/bin/activate
+          python -m py_compile src/models/linear_regression.py
+          python -m py_compile src/data/data_generator.py
+          python -m py_compile src/data/data_loader.py
+        continue-on-error: true
+      
+      - name: Check for TODOs in code
+        id: todos
+        run: |
+          echo "## 🔍 TODO Check" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          
+          TODO_COUNT=$(grep -r "TODO" src/ --include="*.py" | wc -l)
+          echo "Found **$TODO_COUNT** TODOs in src/ directory" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          
+          echo "### TODO Locations:" >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+          grep -rn "TODO" src/ --include="*.py" || echo "No TODOs found" >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+          
+          echo "todo_count=$TODO_COUNT" >> $GITHUB_OUTPUT
+      
+      - name: Check notebook structure
+        id: notebook
+        run: |
+          echo "## 📓 Notebook Check" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          
+          if [ -f "notebooks/01_linear_regression_from_scratch.ipynb" ]; then
+            echo "✅ Main notebook found: 01_linear_regression_from_scratch.ipynb" >> $GITHUB_STEP_SUMMARY
+            
+            # Check if notebook is valid JSON
+            python3 -c "import json; json.load(open('notebooks/01_linear_regression_from_scratch.ipynb'))" 2>/dev/null
+            if [ $? -eq 0 ]; then
+              echo "✅ Notebook is valid JSON" >> $GITHUB_STEP_SUMMARY
+            else
+              echo "❌ Notebook is not valid JSON" >> $GITHUB_STEP_SUMMARY
+            fi
+          else
+            echo "❌ Notebook not found" >> $GITHUB_STEP_SUMMARY
+          fi
+      
+      - name: Check data files
+        id: data
+        run: |
+          echo "## 📊 Data Files Check" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          
+          if [ -d "data/raw" ]; then
+            echo "✅ data/raw directory exists" >> $GITHUB_STEP_SUMMARY
+            echo "" >> $GITHUB_STEP_SUMMARY
+            echo "### Files:" >> $GITHUB_STEP_SUMMARY
+            for file in data/raw/*.csv; do
+              if [ -f "$file" ]; then
+                ROWS=$(wc -l < "$file")
+                SIZE=$(du -h "$file" | cut -f1)
+                echo "- $file: $ROWS rows, $SIZE" >> $GITHUB_STEP_SUMMARY
+              fi
+            done
+          else
+            echo "❌ data/raw directory not found" >> $GITHUB_STEP_SUMMARY
+          fi
+      
+      - name: Check project structure
+        id: structure
+        run: |
+          echo "## 📁 Project Structure Check" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          
+          echo "### Required Files:" >> $GITHUB_STEP_SUMMARY
+          
+          # Check pyproject.toml
+          if [ -f "pyproject.toml" ]; then
+            echo "✅ pyproject.toml" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "❌ pyproject.toml (missing)" >> $GITHUB_STEP_SUMMARY
+          fi
+          
+          # Check src modules
+          if [ -f "src/models/linear_regression.py" ]; then
+            echo "✅ src/models/linear_regression.py" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "❌ src/models/linear_regression.py (missing)" >> $GITHUB_STEP_SUMMARY
+          fi
+          
+          if [ -f "src/data/data_generator.py" ]; then
+            echo "✅ src/data/data_generator.py" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "❌ src/data/data_generator.py (missing)" >> $GITHUB_STEP_SUMMARY
+          fi
+          
+          if [ -f "src/data/data_loader.py" ]; then
+            echo "✅ src/data/data_loader.py" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "❌ src/data/data_loader.py (missing)" >> $GITHUB_STEP_SUMMARY
+          fi
+      
+      - name: Educational Feedback
+        id: feedback
+        run: |
+          echo "## 🎓 Educational Feedback" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          
+          TODO_COUNT=${{ steps.todos.outputs.todo_count }}
+          
+          if [ "$TODO_COUNT" -gt 0 ]; then
+            echo "### ⚠️ Implementation Status" >> $GITHUB_STEP_SUMMARY
+            echo "" >> $GITHUB_STEP_SUMMARY
+            echo "This PR contains **$TODO_COUNT TODOs** that need implementation." >> $GITHUB_STEP_SUMMARY
+            echo "" >> $GITHUB_STEP_SUMMARY
+            echo "**Next Steps:**" >> $GITHUB_STEP_SUMMARY
+            echo "1. Open \`src/models/linear_regression.py\`" >> $GITHUB_STEP_SUMMARY
+            echo "2. Implement all TODO methods:" >> $GITHUB_STEP_SUMMARY
+            echo "   - initialize_parameters()" >> $GITHUB_STEP_SUMMARY
+            echo "   - forward_pass()" >> $GITHUB_STEP_SUMMARY
+            echo "   - compute_loss()" >> $GITHUB_STEP_SUMMARY
+            echo "   - compute_gradients()" >> $GITHUB_STEP_SUMMARY
+            echo "   - update_parameters()" >> $GITHUB_STEP_SUMMARY
+            echo "   - fit()" >> $GITHUB_STEP_SUMMARY
+            echo "   - predict()" >> $GITHUB_STEP_SUMMARY
+            echo "   - score()" >> $GITHUB_STEP_SUMMARY
+            echo "3. Test your implementation in the notebook" >> $GITHUB_STEP_SUMMARY
+            echo "4. Verify predictions match expected values (m≈0.3, b≈45)" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "### ✅ All TODOs Implemented!" >> $GITHUB_STEP_SUMMARY
+            echo "" >> $GITHUB_STEP_SUMMARY
+            echo "Great job! All implementation tasks are complete." >> $GITHUB_STEP_SUMMARY
+            echo "" >> $GITHUB_STEP_SUMMARY
+            echo "**Recommended Next Steps:**" >> $GITHUB_STEP_SUMMARY
+            echo "- Test with different hyperparameters (alpha, epochs)" >> $GITHUB_STEP_SUMMARY
+            echo "- Try different Wochentage (Tuesday, Wednesday, etc.)" >> $GITHUB_STEP_SUMMARY
+            echo "- Add unit tests in tests/ directory" >> $GITHUB_STEP_SUMMARY
+            echo "- Implement train_test_split in DataLoader" >> $GITHUB_STEP_SUMMARY
+          fi
+      
+      - name: Post review comment
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const fs = require('fs');
+            const summary = fs.readFileSync(process.env.GITHUB_STEP_SUMMARY, 'utf8');
+            
+            // Post as comment on PR
+            await github.rest.issues.createComment({
+              issue_number: context.payload.pull_request.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: summary
+            });
